@@ -28,9 +28,9 @@
       background: var(--background);
       color: var(--white);
     }
-    button, select, input { font: inherit; }
-    button, select { cursor: pointer; }
-    button:focus-visible, select:focus-visible, input:focus-visible {
+    button, summary, input { font: inherit; }
+    button, summary { cursor: pointer; }
+    button:focus-visible, summary:focus-visible, input:focus-visible {
       outline: 2px solid var(--yellow);
       outline-offset: 3px;
     }
@@ -58,13 +58,14 @@
       background: transparent;
       color: inherit;
     }
-    .menu-button span {
+    .menu-button[data-mode="menu"] span {
       width: 23px;
       height: 3px;
       border-radius: 2px;
       background: currentColor;
       box-shadow: 0 -7px currentColor, 0 7px currentColor;
     }
+    .menu-button[data-mode="back"] span { font-size: 30px; line-height: 1; }
     .brand {
       display: flex;
       align-items: center;
@@ -87,7 +88,7 @@
     }
     h1 { margin: 0; font-size: clamp(25px, 7vw, 34px); letter-spacing: -.035em; }
     .year-control { position: relative; }
-    .year-control::after {
+    .year-control summary::after {
       content: "";
       position: absolute;
       right: 13px;
@@ -99,8 +100,10 @@
       transform: rotate(45deg);
       pointer-events: none;
     }
-    select {
-      appearance: none;
+    .year-control summary {
+      display: flex;
+      align-items: center;
+      list-style: none;
       min-height: 44px;
       padding: 6px 31px 6px 12px;
       border: 1px solid #444651;
@@ -110,6 +113,34 @@
       font-weight: 750;
       font-variant-numeric: tabular-nums;
     }
+    .year-control summary::-webkit-details-marker { display: none; }
+    .year-picker {
+      position: absolute;
+      z-index: 1;
+      top: calc(100% + 5px);
+      right: 0;
+      width: 184px;
+      padding: 5px;
+      border: 1px solid #444651;
+      border-radius: 12px;
+      background: var(--panel);
+      box-shadow: 0 10px 24px #0008;
+    }
+    .year-options { max-height: min(45vh, 336px); overflow: auto; }
+    .year-options button, #open-add-year {
+      width: 100%;
+      min-height: 44px;
+      padding: 7px 10px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--white);
+      text-align: left;
+      font-weight: 650;
+    }
+    .year-options button[aria-current="true"] { background: #353741; }
+    .year-options button[aria-current="true"]::after { content: "✓"; float: right; }
+    #open-add-year { margin-top: 4px; background: var(--yellow); color: #141201; text-align: center; }
     .summary, .months, dialog { background: var(--panel); border-radius: 15px; }
     .summary { padding: 15px 16px; margin-bottom: 14px; }
     .summary h2 {
@@ -190,7 +221,34 @@
     }
     .actions button { flex: 1; }
     button.primary { color: #141201; background: var(--yellow); border-color: var(--yellow); }
-    .menu-link { display: block; width: 100%; text-align: left; }
+    .navigation { display: grid; gap: 10px; margin-top: 22px; }
+    .menu-link {
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr) 9px;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      min-height: 57px;
+      background: var(--panel);
+      border-color: #292b34;
+      border-radius: 12px;
+      padding: 10px 14px;
+      text-align: left;
+    }
+    .menu-link::after {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border: solid var(--muted);
+      border-width: 0 2px 2px 0;
+      transform: rotate(-45deg);
+    }
+    .menu-link svg { width: 24px; height: 24px; color: var(--yellow); }
+    .info-brand { text-align: center; margin-top: 46px; }
+    .info-brand > img { width: 118px; height: 118px; border-radius: 28px; margin-bottom: 14px; }
+    .info-brand .brand { font-size: clamp(42px, 12vw, 58px); }
+    .version { margin: 18px 0 0; font-size: 22px; font-weight: 750; }
+    .credit { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
     .remove { display: block; width: 100%; margin-top: 10px; color: #ffb6b6; }
     .remove[hidden] { display: none; }
     .hint { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
@@ -200,7 +258,7 @@
 <body>
   <div class="app">
     <header class="app-header">
-      <button class="menu-button" id="open-menu" type="button" aria-label="Menü öffnen" aria-haspopup="dialog">
+      <button class="menu-button" id="open-menu" data-mode="menu" type="button" aria-label="Menü öffnen">
         <span aria-hidden="true"></span>
       </button>
       <div class="brand">
@@ -210,11 +268,16 @@
     </header>
 
     <main>
+      <section id="overview-page" aria-labelledby="overview-title">
       <div class="heading">
-        <h1>Übersicht</h1>
-        <div class="year-control">
-          <select id="year" aria-label="Jahr"></select>
-        </div>
+        <h1 id="overview-title" tabindex="-1">Übersicht</h1>
+        <details class="year-control" id="year-control">
+          <summary id="year-label">Jahr</summary>
+          <div class="year-picker">
+            <div class="year-options" id="year-options" aria-label="Verfügbare Jahre"></div>
+            <button type="button" id="open-add-year" aria-haspopup="dialog">+ Jahr hinzufügen</button>
+          </div>
+        </details>
       </div>
       <section class="summary" aria-labelledby="average-label">
         <h2 id="average-label">Durchschnittlicher Monatsverdienst</h2>
@@ -225,6 +288,55 @@
       </section>
       <p class="error" id="storage-error" role="alert" hidden></p>
       <ul class="months" id="months" aria-label="Monatsverdienste"></ul>
+      </section>
+
+      <section id="menu-page" aria-labelledby="menu-title" hidden>
+        <h1 id="menu-title" tabindex="-1">Menü</h1>
+        <nav class="navigation" aria-label="PayLog">
+          <button type="button" class="menu-link" data-page="overview">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 13h4v8H3zm7-5h4v13h-4zm7-5h4v18h-4z"/></svg>
+            Übersicht
+          </button>
+          <button type="button" class="menu-link" data-page="backup">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3.5"/><path d="M4 5.5v13c0 2 3.6 3.5 8 3.5s8-1.5 8-3.5v-13M4 12c0 2 3.6 3.5 8 3.5s8-1.5 8-3.5"/></svg>
+            Datensicherung
+          </button>
+          <button type="button" class="menu-link" data-page="info">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 11v5m0-8h.01"/></svg>
+            Info
+          </button>
+        </nav>
+      </section>
+
+      <section id="backup-page" aria-labelledby="backup-title" hidden>
+        <h1 id="backup-title" tabindex="-1">Datensicherung</h1>
+        <div class="navigation">
+          <button type="button" class="menu-link" id="create-backup">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5"/></svg>
+            Sicherung erstellen
+          </button>
+          <button type="button" class="menu-link" id="restore-backup">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v4h16v-4M12 15V3m-5 5 5-5 5 5"/></svg>
+            Sicherung wiederherstellen
+          </button>
+          <button type="button" class="menu-link" id="export-data">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9H4v12h16V9h-4m-4 6V3M8 7l4-4 4 4"/></svg>
+            Daten exportieren
+          </button>
+        </div>
+        <input id="backup-file" type="file" accept=".json,application/json" hidden>
+        <p id="backup-status" class="hint" role="status" hidden></p>
+      </section>
+
+      <section id="info-page" aria-labelledby="info-title" hidden>
+        <h1 id="info-title" tabindex="-1">Info</h1>
+        <div class="info-brand">
+          <img src="./icon-192.png" alt="">
+          <div class="brand"><span>Pay<strong>Log</strong></span></div>
+          <p class="version">Version 1.0</p>
+          <p class="credit">created by Robert Molnar</p>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -243,12 +355,18 @@
     </form>
   </dialog>
 
-  <dialog id="menu" aria-labelledby="menu-title">
-    <h2 id="menu-title">Menü</h2>
-    <form method="dialog">
-      <button class="menu-link" autofocus>Übersicht</button>
+  <dialog id="add-year" aria-labelledby="add-year-title">
+    <form id="add-year-form">
+      <h2 id="add-year-title">Jahr hinzufügen</h2>
+      <label class="input-label" for="new-year">Jahr</label>
+      <input id="new-year" type="text" inputmode="numeric" autocomplete="off" maxlength="4"
+             placeholder="z. B. 2019" aria-describedby="year-error" autofocus>
+      <p class="error" id="year-error" role="alert" hidden></p>
+      <div class="actions">
+        <button type="button" id="cancel-add-year">Abbrechen</button>
+        <button type="submit" class="primary">Hinzufügen</button>
+      </div>
     </form>
-    <p class="hint">Deine Einträge werden lokal in PayLog auf diesem Gerät gespeichert.</p>
   </dialog>
 
   <noscript>PayLog benötigt JavaScript, um deine Monatsverdienste zu speichern.</noscript>
@@ -261,8 +379,14 @@
       "Januar", "Februar", "März", "April", "Mai", "Juni",
       "Juli", "August", "September", "Oktober", "November", "Dezember"
     ];
-    const storagePrefix = "paylog:earnings:";
-    const yearSelect = document.querySelector("#year");
+    const legacyPrefix = "paylog:earnings:";
+    const storageKey = "paylog:data";
+    const yearControl = document.querySelector("#year-control");
+    const yearLabel = document.querySelector("#year-label");
+    const yearOptions = document.querySelector("#year-options");
+    const addYear = document.querySelector("#add-year");
+    const newYearField = document.querySelector("#new-year");
+    const yearError = document.querySelector("#year-error");
     const monthList = document.querySelector("#months");
     const average = document.querySelector("#average");
     const coverage = document.querySelector("#coverage");
@@ -272,32 +396,100 @@
     const removeButton = document.querySelector("#remove");
     const entryError = document.querySelector("#entry-error");
     const storageError = document.querySelector("#storage-error");
-    const menu = document.querySelector("#menu");
+    const pageButton = document.querySelector("#open-menu");
+    const backupFile = document.querySelector("#backup-file");
+    const backupStatus = document.querySelector("#backup-status");
     const currency = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
     const wholeCurrency = new Intl.NumberFormat("de-DE", {
       style: "currency", currency: "EUR", maximumFractionDigits: 0
     });
-    let selectedMonth;
+    let activePage = "overview";
+    let activeYear = Math.max(firstYear, new Date().getFullYear());
+    let editedMonth;
 
-    function addYears() {
-      const currentYear = Math.max(firstYear, new Date().getFullYear());
-      const previousYear = yearSelect.value;
-      const options = [];
-      for (let year = currentYear; year >= firstYear; year -= 1) {
-        options.push(new Option(String(year), String(year)));
+    function validYear(year) {
+      return Number.isInteger(year) && year >= 1000 && year <= 9999;
+    }
+
+    function validMonth(key) {
+      return /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(key);
+    }
+
+    function validAmount(amount) {
+      return Number.isSafeInteger(amount) && Math.abs(amount) <= 99_999_999_999;
+    }
+
+    function validateData(data) {
+      if (!data || !Array.isArray(data.years) || !data.years.every(validYear) ||
+          !data.earnings || typeof data.earnings !== "object" || Array.isArray(data.earnings)) {
+        throw new Error("Ungültige PayLog-Daten");
       }
-      yearSelect.replaceChildren(...options);
-      yearSelect.value = previousYear || String(currentYear);
+      const entries = Object.entries(data.earnings);
+      if (!entries.every(([key, amount]) => validMonth(key) && validAmount(amount))) {
+        throw new Error("Ungültiger Monatsverdienst");
+      }
+      return { years: [...new Set(data.years)], earnings: Object.fromEntries(entries) };
+    }
+
+    function readData() {
+      const stored = localStorage.getItem(storageKey);
+      if (stored !== null) return validateData(JSON.parse(stored));
+
+      const data = { years: [], earnings: {} };
+      for (let index = 0; index < localStorage.length; index += 1) {
+        const key = localStorage.key(index);
+        if (!key?.startsWith(legacyPrefix)) continue;
+        const month = key.slice(legacyPrefix.length);
+        const amount = localStorage.getItem(key);
+        if (validMonth(month) && /^-?\d{1,11}$/.test(amount)) {
+          data.earnings[month] = Number(amount);
+        }
+      }
+      return data;
+    }
+
+    async function updateData(change) {
+      const applyChange = () => {
+        const data = readData();
+        change(data);
+        localStorage.setItem(storageKey, JSON.stringify(data));
+      };
+      if (navigator.locks) await navigator.locks.request(storageKey, applyChange);
+      else applyChange();
+    }
+
+    function availableYears(data) {
+      const years = new Set(data.years);
+      for (const month of Object.keys(data.earnings)) years.add(Number(month.slice(0, 4)));
+      const currentYear = Math.max(firstYear, new Date().getFullYear());
+      for (let year = firstYear; year <= currentYear; year += 1) years.add(year);
+      return [...years].sort((a, b) => b - a);
+    }
+
+    function renderYears(data) {
+      const years = availableYears(data);
+      if (!years.includes(activeYear)) activeYear = years[0];
+      yearLabel.textContent = String(activeYear);
+      const buttons = years.map(year => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = String(year);
+        if (year === activeYear) button.setAttribute("aria-current", "true");
+        button.addEventListener("click", () => selectYear(year));
+        return button;
+      });
+      yearOptions.replaceChildren(...buttons);
+    }
+
+    function selectYear(year) {
+      activeYear = year;
+      yearControl.open = false;
+      refresh();
+      yearLabel.focus();
     }
 
     function keyFor(year, month) {
-      return storagePrefix + year + "-" + String(month + 1).padStart(2, "0");
-    }
-
-    function getAmount(year, month) {
-      const stored = localStorage.getItem(keyFor(year, month));
-      if (stored === null || !/^-?\d{1,11}$/.test(stored)) return null;
-      return Number(stored);
+      return year + "-" + String(month + 1).padStart(2, "0");
     }
 
     function parseCents(value) {
@@ -336,13 +528,13 @@
     }
 
     function render() {
-      const year = Number(yearSelect.value);
-      const startMonth = year === firstYear ? 3 : 0;
+      const data = readData();
+      renderYears(data);
       const rows = [];
       let sum = 0;
       let recorded = 0;
-      for (let month = startMonth; month < months.length; month += 1) {
-        const amount = getAmount(year, month);
+      for (let month = 0; month < months.length; month += 1) {
+        const amount = data.earnings[keyFor(activeYear, month)] ?? null;
         if (amount !== null) {
           sum += amount;
           recorded += 1;
@@ -351,7 +543,7 @@
       }
       monthList.replaceChildren(...rows);
       average.textContent = recorded ? currency.format(sum / recorded / 100) : "—";
-      coverage.textContent = recorded + " von " + (months.length - startMonth) + " Monaten erfasst";
+      coverage.textContent = recorded + " von " + months.length + " Monaten erfasst";
       storageError.hidden = true;
     }
 
@@ -359,8 +551,7 @@
       try {
         render();
         if (focusMonth !== undefined) {
-          const startMonth = Number(yearSelect.value) === firstYear ? 3 : 0;
-          monthList.querySelectorAll("button")[focusMonth - startMonth]?.focus();
+          monthList.querySelectorAll("button")[focusMonth]?.focus();
         }
       } catch {
         storageError.textContent = "PayLog kann derzeit nicht auf die gespeicherten Einträge zugreifen.";
@@ -378,13 +569,13 @@
     function openEntry(month) {
       let amount;
       try {
-        amount = getAmount(yearSelect.value, month);
+        amount = readData().earnings[keyFor(activeYear, month)] ?? null;
       } catch {
         refresh();
         return;
       }
-      selectedMonth = month;
-      document.querySelector("#entry-title").textContent = months[month] + " " + yearSelect.value;
+      editedMonth = { year: activeYear, month };
+      document.querySelector("#entry-title").textContent = months[month] + " " + activeYear;
       earnings.value = amount === null ? "" : (amount / 100).toFixed(2).replace(".", ",");
       removeButton.hidden = amount === null;
       showEntryError("");
@@ -392,17 +583,105 @@
       earnings.select();
     }
 
-    function saveEntry(amount) {
-      const key = keyFor(yearSelect.value, selectedMonth);
+    async function saveEntry(amount) {
+      const { year, month } = editedMonth;
+      const key = keyFor(year, month);
       try {
-        if (amount === null) localStorage.removeItem(key);
-        else localStorage.setItem(key, String(amount));
+        await updateData(data => {
+          if (amount === null) delete data.earnings[key];
+          else data.earnings[key] = amount;
+        });
       } catch {
         showEntryError("Die Änderung konnte nicht lokal gespeichert werden.");
         return;
       }
       entry.close();
-      refresh(selectedMonth);
+      refresh(month);
+    }
+
+    function openPage(page) {
+      document.querySelector("#" + activePage + "-page").hidden = true;
+      const next = document.querySelector("#" + page + "-page");
+      next.hidden = false;
+      activePage = page;
+      yearControl.open = false;
+      const overview = page === "overview";
+      pageButton.dataset.mode = overview ? "menu" : "back";
+      pageButton.setAttribute("aria-label", overview ? "Menü öffnen" : "Zurück");
+      pageButton.querySelector("span").textContent = overview ? "" : "←";
+      if (overview) refresh();
+      next.querySelector("h1").focus();
+      window.scrollTo(0, 0);
+    }
+
+    function reportBackup(message, error = false) {
+      backupStatus.textContent = message;
+      backupStatus.classList.toggle("error", error);
+      backupStatus.hidden = false;
+    }
+
+    function download(suffix, content, type) {
+      const date = new Intl.DateTimeFormat("sv-SE").format(new Date());
+      const url = URL.createObjectURL(new Blob([content], { type }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "PayLog-" + date + suffix;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    }
+
+    function createBackup() {
+      try {
+        const data = readData();
+        download("-Sicherung.json", JSON.stringify({ app: "PayLog", format: 1, ...data }, null, 2),
+          "application/json");
+        reportBackup("Die PayLog-Sicherung steht zum Speichern bereit.");
+      } catch {
+        reportBackup("Die Sicherung konnte nicht erstellt werden.", true);
+      }
+    }
+
+    async function restoreBackup(file) {
+      let restored;
+      try {
+        if (file.size > 4 * 1024 * 1024) throw new Error("Datei zu groß");
+        const parsed = JSON.parse((await file.text()).replace(/^\uFEFF/, ""));
+        if (parsed?.app !== "PayLog" || parsed.format !== 1) throw new Error("Falsches Dateiformat");
+        restored = validateData(parsed);
+      } catch {
+        reportBackup("Diese Datei ist keine gültige PayLog-Sicherung.", true);
+        return;
+      }
+      const count = Object.keys(restored.earnings).length;
+      if (!window.confirm("Sicherung mit " + count + " Monatsbeträgen einspielen? " +
+          "Bei Überschneidungen gilt der Betrag aus der Sicherung. Alle anderen Einträge bleiben erhalten.")) return;
+      try {
+        await updateData(data => {
+          data.years = [...new Set([...data.years, ...restored.years])];
+          Object.assign(data.earnings, restored.earnings);
+        });
+        refresh();
+        reportBackup("Die Sicherung wurde eingespielt.");
+      } catch {
+        reportBackup("Die Sicherung konnte nicht gespeichert werden.", true);
+      }
+    }
+
+    function exportData() {
+      try {
+        const lines = ["Jahr;Monat;Verdienst (EUR)"];
+        const entries = Object.entries(readData().earnings).sort(([a], [b]) => a.localeCompare(b));
+        for (const [key, cents] of entries) {
+          const [year, month] = key.split("-");
+          lines.push([year, months[Number(month) - 1], (cents / 100).toFixed(2).replace(".", ",")].join(";"));
+        }
+        download("-Verdienste.csv", "\uFEFF" + lines.join("\r\n") + "\r\n", "text/csv;charset=utf-8");
+        reportBackup("Der CSV-Export steht zum Speichern bereit.");
+      } catch {
+        reportBackup("Der CSV-Export konnte nicht erstellt werden.", true);
+      }
     }
 
     entryForm.addEventListener("submit", (event) => {
@@ -413,7 +692,7 @@
         earnings.focus();
         return;
       }
-      saveEntry(cents);
+      return saveEntry(cents);
     });
 
     earnings.addEventListener("input", () => showEntryError(""));
@@ -421,19 +700,75 @@
     removeButton.addEventListener("click", () => {
       if (window.confirm("Diesen Monatsverdienst löschen?")) saveEntry(null);
     });
-    document.querySelector("#open-menu").addEventListener("click", () => menu.showModal());
-    yearSelect.addEventListener("change", () => refresh());
-    window.addEventListener("storage", (event) => {
-      if (event.key === null || event.key.startsWith(storagePrefix)) refresh();
+    pageButton.addEventListener("click", () => {
+      if (activePage === "overview") openPage("menu");
+      else if (activePage === "menu") openPage("overview");
+      else openPage("menu");
     });
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && !entry.open) {
-        addYears();
-        refresh();
+    document.querySelector("#menu-page").addEventListener("click", event => {
+      const link = event.target.closest("button[data-page]");
+      if (link) openPage(link.dataset.page);
+    });
+    document.addEventListener("click", event => {
+      if (yearControl.open && !yearControl.contains(event.target)) yearControl.open = false;
+    });
+    yearControl.addEventListener("keydown", event => {
+      if (event.key === "Escape" && yearControl.open) {
+        event.preventDefault();
+        yearControl.open = false;
+        yearLabel.focus();
       }
     });
+    document.querySelector("#open-add-year").addEventListener("click", () => {
+      yearControl.open = false;
+      newYearField.value = "";
+      yearError.hidden = true;
+      addYear.showModal();
+    });
+    document.querySelector("#cancel-add-year").addEventListener("click", () => addYear.close());
+    addYear.addEventListener("close", () => yearLabel.focus());
+    newYearField.addEventListener("input", () => { yearError.hidden = true; });
+    document.querySelector("#add-year-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      const text = newYearField.value.trim();
+      const year = Number(text);
+      if (!/^[0-9]{4}$/.test(text) || !validYear(year)) {
+        yearError.textContent = "Bitte gib ein vierstelliges Jahr ein, zum Beispiel 2019.";
+        yearError.hidden = false;
+        newYearField.focus();
+        return;
+      }
+      try {
+        if (!availableYears(readData()).includes(year)) {
+          await updateData(data => {
+            if (!data.years.includes(year)) data.years.push(year);
+          });
+        }
+        addYear.close();
+        selectYear(year);
+      } catch {
+        yearError.textContent = "Das Jahr konnte nicht lokal gespeichert werden.";
+        yearError.hidden = false;
+      }
+    });
+    document.querySelector("#create-backup").addEventListener("click", createBackup);
+    document.querySelector("#export-data").addEventListener("click", exportData);
+    document.querySelector("#restore-backup").addEventListener("click", () => {
+      backupStatus.hidden = true;
+      backupFile.click();
+    });
+    backupFile.addEventListener("change", async () => {
+      const file = backupFile.files[0];
+      backupFile.value = "";
+      if (file) await restoreBackup(file);
+    });
+    window.addEventListener("storage", (event) => {
+      if (event.key === null || event.key === storageKey || event.key.startsWith(legacyPrefix)) refresh();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && !entry.open && !addYear.open && !yearControl.open) refresh();
+    });
 
-    addYears();
     refresh();
     if ("serviceWorker" in navigator && location.protocol !== "file:") {
       navigator.serviceWorker.register("./sw.js").catch((error) => {
