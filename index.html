@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101116">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>PayLog</title>
+  <link rel="icon" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #101116;
+      --panel: #1c1d23;
+      --line: #32343d;
+      --white: #f7f7fa;
+      --muted: #b7b9c3;
+      --yellow: #ffda12;
+      --green: #67ee53;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--background);
+      color: var(--white);
+    }
+    button, select, input { font: inherit; }
+    button, select { cursor: pointer; }
+    button:focus-visible, select:focus-visible, input:focus-visible {
+      outline: 2px solid var(--yellow);
+      outline-offset: 3px;
+    }
+    .app {
+      max-width: 520px;
+      margin-inline: auto;
+      padding: max(14px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+    }
+    .app-header {
+      display: grid;
+      grid-template-columns: 44px 1fr 44px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .menu-button {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: inherit;
+    }
+    .menu-button span {
+      width: 23px;
+      height: 3px;
+      border-radius: 2px;
+      background: currentColor;
+      box-shadow: 0 -7px currentColor, 0 7px currentColor;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      color: #fff;
+      font-size: clamp(29px, 8vw, 42px);
+      font-weight: 850;
+      letter-spacing: -.05em;
+      line-height: 1;
+    }
+    .brand img { width: 50px; height: 50px; border-radius: 12px; }
+    .brand strong { color: var(--yellow); font-weight: inherit; }
+    .heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    h1 { margin: 0; font-size: clamp(25px, 7vw, 34px); letter-spacing: -.035em; }
+    .year-control { position: relative; }
+    .year-control::after {
+      content: "";
+      position: absolute;
+      right: 13px;
+      top: calc(50% - 5px);
+      width: 7px;
+      height: 7px;
+      border: solid var(--white);
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+      pointer-events: none;
+    }
+    select {
+      appearance: none;
+      min-height: 44px;
+      padding: 6px 31px 6px 12px;
+      border: 1px solid #444651;
+      border-radius: 10px;
+      background: var(--panel);
+      color: var(--white);
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+    }
+    .summary, .months, dialog { background: var(--panel); border-radius: 15px; }
+    .summary { padding: 15px 16px; margin-bottom: 14px; }
+    .summary h2 {
+      margin: 0;
+      font-size: clamp(15px, 4.3vw, 19px);
+      font-weight: 650;
+    }
+    .average {
+      display: block;
+      margin: 3px 0 4px;
+      color: var(--green);
+      font-size: clamp(33px, 10.1vw, 56px);
+      font-weight: 850;
+      line-height: 1.12;
+      letter-spacing: -.045em;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+    .coverage { margin: 0; color: var(--muted); font-size: 14px; }
+    .months { margin: 0; padding: 0 12px; list-style: none; }
+    .months li + li { border-top: 1px solid var(--line); }
+    .month {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 47px;
+      padding: 8px 1px;
+      border: 0;
+      background: transparent;
+      color: var(--white);
+      text-align: left;
+      font-size: clamp(17px, 4.8vw, 22px);
+      font-weight: 650;
+    }
+    .month:active, .menu-button:active { background: #282a32; }
+    @media (hover: hover) {
+      .month:hover, .menu-button:hover { background: #262831; }
+    }
+    .amount {
+      color: var(--yellow);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      white-space: nowrap;
+    }
+    .amount[data-empty] { color: var(--muted); }
+    dialog {
+      width: min(390px, calc(100% - 28px));
+      max-height: 90dvh;
+      color: inherit;
+      border: 1px solid #40424c;
+      padding: 20px;
+    }
+    dialog::backdrop { background: #050508cf; }
+    dialog h2 { margin: 0 0 15px; font-size: 24px; }
+    .input-label { display: block; margin-bottom: 6px; font-weight: 650; }
+    input {
+      width: 100%;
+      min-height: 48px;
+      padding: 9px 12px;
+      background: var(--background);
+      color: var(--white);
+      font-size: 20px;
+      border: 1px solid #585a65;
+      border-radius: 9px;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
+    .actions button, .menu-link, .remove {
+      min-height: 44px;
+      border: 1px solid #52545e;
+      border-radius: 9px;
+      padding: 8px 11px;
+      color: var(--white);
+      background: transparent;
+      font-weight: 650;
+    }
+    .actions button { flex: 1; }
+    button.primary { color: #141201; background: var(--yellow); border-color: var(--yellow); }
+    .menu-link { display: block; width: 100%; text-align: left; }
+    .remove { display: block; width: 100%; margin-top: 10px; color: #ffb6b6; }
+    .remove[hidden] { display: none; }
+    .hint { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+    .error { color: #ffb6b6; margin-bottom: 0; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <button class="menu-button" id="open-menu" type="button" aria-label="Menü öffnen" aria-haspopup="dialog">
+        <span aria-hidden="true"></span>
+      </button>
+      <div class="brand">
+        <img src="./icon-192.png" alt="">
+        <span>Pay<strong>Log</strong></span>
+      </div>
+    </header>
+
+    <main>
+      <div class="heading">
+        <h1>Übersicht</h1>
+        <div class="year-control">
+          <select id="year" aria-label="Jahr"></select>
+        </div>
+      </div>
+      <section class="summary" aria-labelledby="average-label">
+        <h2 id="average-label">Durchschnittlicher Monatsverdienst</h2>
+        <div aria-live="polite">
+          <span class="average" id="average">—</span>
+          <p class="coverage" id="coverage"></p>
+        </div>
+      </section>
+      <p class="error" id="storage-error" role="alert" hidden></p>
+      <ul class="months" id="months" aria-label="Monatsverdienste"></ul>
+    </main>
+  </div>
+
+  <dialog id="entry" aria-labelledby="entry-title">
+    <form id="entry-form">
+      <h2 id="entry-title"></h2>
+      <label class="input-label" for="earnings">Verdienst in Euro</label>
+      <input id="earnings" type="text" inputmode="decimal" autocomplete="off"
+             maxlength="24" placeholder="z. B. 2.450,50" aria-describedby="entry-error" autofocus>
+      <p class="error" id="entry-error" role="alert" hidden></p>
+      <div class="actions">
+        <button id="cancel" type="button">Abbrechen</button>
+        <button class="primary" type="submit">Speichern</button>
+      </div>
+      <button class="remove" id="remove" type="button" hidden>Eintrag löschen</button>
+    </form>
+  </dialog>
+
+  <dialog id="menu" aria-labelledby="menu-title">
+    <h2 id="menu-title">Menü</h2>
+    <form method="dialog">
+      <button class="menu-link" autofocus>Übersicht</button>
+    </form>
+    <p class="hint">Deine Einträge werden lokal in PayLog auf diesem Gerät gespeichert.</p>
+  </dialog>
+
+  <noscript>PayLog benötigt JavaScript, um deine Monatsverdienste zu speichern.</noscript>
+
+  <script>
+    "use strict";
+
+    const firstYear = 2021;
+    const months = [
+      "Januar", "Februar", "März", "April", "Mai", "Juni",
+      "Juli", "August", "September", "Oktober", "November", "Dezember"
+    ];
+    const storagePrefix = "paylog:earnings:";
+    const yearSelect = document.querySelector("#year");
+    const monthList = document.querySelector("#months");
+    const average = document.querySelector("#average");
+    const coverage = document.querySelector("#coverage");
+    const entry = document.querySelector("#entry");
+    const entryForm = document.querySelector("#entry-form");
+    const earnings = document.querySelector("#earnings");
+    const removeButton = document.querySelector("#remove");
+    const entryError = document.querySelector("#entry-error");
+    const storageError = document.querySelector("#storage-error");
+    const menu = document.querySelector("#menu");
+    const currency = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
+    const wholeCurrency = new Intl.NumberFormat("de-DE", {
+      style: "currency", currency: "EUR", maximumFractionDigits: 0
+    });
+    let selectedMonth;
+
+    function addYears() {
+      const currentYear = Math.max(firstYear, new Date().getFullYear());
+      const previousYear = yearSelect.value;
+      const options = [];
+      for (let year = currentYear; year >= firstYear; year -= 1) {
+        options.push(new Option(String(year), String(year)));
+      }
+      yearSelect.replaceChildren(...options);
+      yearSelect.value = previousYear || String(currentYear);
+    }
+
+    function keyFor(year, month) {
+      return storagePrefix + year + "-" + String(month + 1).padStart(2, "0");
+    }
+
+    function getAmount(year, month) {
+      const stored = localStorage.getItem(keyFor(year, month));
+      if (stored === null || !/^-?\d{1,11}$/.test(stored)) return null;
+      return Number(stored);
+    }
+
+    function parseCents(value) {
+      const text = value.trim().replace(/[\u00a0\u202f]/g, " ").replace(/^−/, "-");
+      const german = /^(-?)(\d{1,9}|\d{1,3}(?:\.\d{3}){1,2}|\d{1,3}(?: \d{3}){1,2})(?:,(\d{1,2}))?$/.exec(text);
+      const decimalPoint = /^(-?)(\d{1,9})\.(\d{1,2})$/.exec(text);
+      const match = german || decimalPoint;
+      if (!match) return null;
+      const [, sign, euros, fraction = ""] = match;
+      const cents = Number(euros.replace(/[. ]/g, "")) * 100 + Number(fraction.padEnd(2, "0"));
+      return sign === "-" ? -cents : cents;
+    }
+
+    function monthRow(month, amount) {
+      const row = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "month";
+      button.setAttribute("aria-haspopup", "dialog");
+      const name = document.createElement("span");
+      name.textContent = months[month];
+      const display = document.createElement("span");
+      display.className = "amount";
+      if (amount === null) {
+        display.textContent = "—";
+        display.dataset.empty = "";
+        button.setAttribute("aria-label", months[month] + ", Verdienst eintragen");
+      } else {
+        const formatter = amount % 100 === 0 ? wholeCurrency : currency;
+        display.textContent = formatter.format(amount / 100);
+      }
+      button.append(name, display);
+      button.addEventListener("click", () => openEntry(month));
+      row.append(button);
+      return row;
+    }
+
+    function render() {
+      const year = Number(yearSelect.value);
+      const startMonth = year === firstYear ? 3 : 0;
+      const rows = [];
+      let sum = 0;
+      let recorded = 0;
+      for (let month = startMonth; month < months.length; month += 1) {
+        const amount = getAmount(year, month);
+        if (amount !== null) {
+          sum += amount;
+          recorded += 1;
+        }
+        rows.push(monthRow(month, amount));
+      }
+      monthList.replaceChildren(...rows);
+      average.textContent = recorded ? currency.format(sum / recorded / 100) : "—";
+      coverage.textContent = recorded + " von " + (months.length - startMonth) + " Monaten erfasst";
+      storageError.hidden = true;
+    }
+
+    function refresh(focusMonth) {
+      try {
+        render();
+        if (focusMonth !== undefined) {
+          const startMonth = Number(yearSelect.value) === firstYear ? 3 : 0;
+          monthList.querySelectorAll("button")[focusMonth - startMonth]?.focus();
+        }
+      } catch {
+        storageError.textContent = "PayLog kann derzeit nicht auf die gespeicherten Einträge zugreifen.";
+        storageError.hidden = false;
+      }
+    }
+
+    function showEntryError(message) {
+      entryError.textContent = message;
+      entryError.hidden = !message;
+      if (message) earnings.setAttribute("aria-invalid", "true");
+      else earnings.removeAttribute("aria-invalid");
+    }
+
+    function openEntry(month) {
+      let amount;
+      try {
+        amount = getAmount(yearSelect.value, month);
+      } catch {
+        refresh();
+        return;
+      }
+      selectedMonth = month;
+      document.querySelector("#entry-title").textContent = months[month] + " " + yearSelect.value;
+      earnings.value = amount === null ? "" : (amount / 100).toFixed(2).replace(".", ",");
+      removeButton.hidden = amount === null;
+      showEntryError("");
+      entry.showModal();
+      earnings.select();
+    }
+
+    function saveEntry(amount) {
+      const key = keyFor(yearSelect.value, selectedMonth);
+      try {
+        if (amount === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, String(amount));
+      } catch {
+        showEntryError("Die Änderung konnte nicht lokal gespeichert werden.");
+        return;
+      }
+      entry.close();
+      refresh(selectedMonth);
+    }
+
+    entryForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const cents = parseCents(earnings.value);
+      if (cents === null) {
+        showEntryError("Bitte gib einen gültigen Betrag ein, zum Beispiel 2.450,50.");
+        earnings.focus();
+        return;
+      }
+      saveEntry(cents);
+    });
+
+    earnings.addEventListener("input", () => showEntryError(""));
+    document.querySelector("#cancel").addEventListener("click", () => entry.close());
+    removeButton.addEventListener("click", () => {
+      if (window.confirm("Diesen Monatsverdienst löschen?")) saveEntry(null);
+    });
+    document.querySelector("#open-menu").addEventListener("click", () => menu.showModal());
+    yearSelect.addEventListener("change", () => refresh());
+    window.addEventListener("storage", (event) => {
+      if (event.key === null || event.key.startsWith(storagePrefix)) refresh();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && !entry.open) {
+        addYears();
+        refresh();
+      }
+    });
+
+    addYears();
+    refresh();
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+      navigator.serviceWorker.register("./sw.js").catch((error) => {
+        console.warn("Offline-Start konnte nicht eingerichtet werden.", error);
+      });
+    }
+  </script>
+</body>
+</html>
